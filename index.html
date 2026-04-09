@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharma Mastery Hub - Advanced MCQ Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', 'Tajawal', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .split-screen {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .option-card {
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .option-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .correct {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+        }
+
+        .incorrect {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+        }
+
+        .flagged {
+            border-color: #f59e0b !important;
+            background-color: #fffbeb;
+        }
+
+        @keyframes pulse-timer {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); color: #ef4444; }
+            100% { transform: scale(1); }
+        }
+
+        .timer-warning {
+            animation: pulse-timer 1s infinite;
+        }
+
+        .rtl {
+            direction: rtl;
+            text-align: right;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen">
+
+    <!-- Theme Customization Modal -->
+    <div id="themeModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full mx-4">
+            <h2 class="text-2xl font-bold mb-6">Customize Your Theme</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="setTheme('blue')" class="p-4 rounded-xl bg-blue-600 text-white">Classic Blue</button>
+                <button onclick="setTheme('emerald')" class="p-4 rounded-xl bg-emerald-600 text-white">Medical Green</button>
+                <button onclick="setTheme('indigo')" class="p-4 rounded-xl bg-indigo-600 text-white">Deep Indigo</button>
+                <button onclick="setTheme('dark')" class="p-4 rounded-xl bg-gray-800 text-white">Night Mode</button>
+            </div>
+            <button onclick="toggleModal('themeModal')" class="mt-6 w-full py-2 text-gray-500 hover:text-gray-700">Close</button>
+        </div>
+    </div>
+
+    <!-- App Container -->
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        
+        <!-- Header Section -->
+        <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-extrabold text-blue-700 flex items-center gap-2">
+                    <i class="fas fa-heartbeat"></i> Pharma Mastery Hub
+                </h1>
+                <p class="text-gray-500">Comprehensive Clinical MCQ Platform</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="toggleModal('themeModal')" class="p-2 rounded-lg bg-white border shadow-sm hover:bg-gray-50">
+                    <i class="fas fa-palette"></i>
+                </button>
+                <div id="timerContainer" class="bg-white px-4 py-2 rounded-full border shadow-sm font-mono text-xl font-bold flex items-center gap-2">
+                    <i class="fas fa-clock text-blue-500"></i>
+                    <span id="timeLeft">00:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Setup Screen -->
+        <div id="setupScreen" class="bg-white rounded-3xl shadow-xl p-8 max-w-2xl mx-auto">
+            <h2 class="text-2xl font-bold mb-6 text-center">Configure Your Session</h2>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Number of Questions</label>
+                    <div class="grid grid-cols-3 md:grid-cols-6 gap-2">
+                        <button onclick="setQCount(10)" class="q-count-btn px-3 py-2 rounded-lg border hover:bg-blue-50">10</button>
+                        <button onclick="setQCount(20)" class="q-count-btn px-3 py-2 rounded-lg border hover:bg-blue-50">20</button>
+                        <button onclick="setQCount(30)" class="q-count-btn px-3 py-2 rounded-lg border border-blue-500 bg-blue-50 font-bold">30</button>
+                        <button onclick="setQCount(90)" class="q-count-btn px-3 py-2 rounded-lg border hover:bg-blue-50">90</button>
+                        <button onclick="setQCount(150)" class="q-count-btn px-3 py-2 rounded-lg border hover:bg-blue-50">150</button>
+                        <button onclick="setQCount('all')" class="q-count-btn px-3 py-2 rounded-lg border hover:bg-blue-50 text-xs">ALL (180)</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Study Mode</label>
+                        <select id="studyMode" class="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="easy">Easy (Hints + Quick Answers)</option>
+                            <option value="comprehensive" selected>Comprehensive (Exam Style)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Timer Setting</label>
+                        <select id="timerSize" class="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="none">No Timer</option>
+                            <option value="small">Small (60s/Question)</option>
+                            <option value="big" selected>Big (45s/Question)</option>
+                            <option value="extra">Extra (30s/Question)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4 bg-blue-50 p-4 rounded-xl">
+                    <input type="checkbox" id="shuffleQuestions" checked class="w-5 h-5 text-blue-600 rounded">
+                    <label for="shuffleQuestions" class="text-sm text-blue-800 font-medium">Shuffle Questions & Answers</label>
+                </div>
+
+                <button onclick="startQuiz()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-2xl transition-all transform hover:scale-[1.02]">
+                    Start Mastery Session 🚀
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quizScreen" class="hidden">
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <div id="quizLayout" class="grid grid-cols-1 gap-8">
+                <div class="space-y-6">
+                    <div class="bg-white rounded-3xl shadow-lg p-6 md:p-10 relative overflow-hidden">
+                        <div id="flagMarker" class="absolute top-0 right-0 w-12 h-12 bg-amber-400 transform rotate-45 translate-x-6 -translate-y-6 hidden"></div>
+                        
+                        <div class="flex justify-between items-start mb-4">
+                            <span id="questionCategory" class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold uppercase tracking-wider">Loading...</span>
+                            <span id="pageRef" class="text-xs text-gray-400 italic"></span>
+                        </div>
+
+                        <div id="questionContainer" class="space-y-4">
+                            <h3 id="questionTextEN" class="text-xl md:text-2xl font-bold text-gray-800"></h3>
+                            <h3 id="questionTextAR" class="text-xl md:text-2xl font-bold text-blue-900 rtl"></h3>
+                        </div>
+
+                        <div id="optionsGrid" class="grid grid-cols-1 gap-4 mt-8"></div>
+
+                        <div id="rationaleBox" class="hidden mt-6 p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800">
+                            <p class="font-bold flex items-center gap-2 mb-1">
+                                <i class="fas fa-lightbulb"></i> Rationale / Explanation:
+                            </p>
+                            <p id="rationaleText"></p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex gap-2">
+                            <button onclick="prevQuestion()" class="px-6 py-3 rounded-xl bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium transition-all">
+                                <i class="fas fa-chevron-left"></i> Previous
+                            </button>
+                            <button onclick="skipQuestion()" class="px-6 py-3 rounded-xl bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 font-medium transition-all">
+                                Skip <i class="fas fa-forward"></i>
+                            </button>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick="toggleFlag()" class="p-3 rounded-xl border border-amber-300 text-amber-600 hover:bg-amber-50" title="Flag for Review">
+                                <i class="fas fa-flag"></i>
+                            </button>
+                            <button onclick="toggleSplitScreen()" class="p-3 rounded-xl border border-gray-300 text-gray-600 hover:bg-gray-50" title="Split Screen Mode">
+                                <i class="fas fa-columns"></i>
+                            </button>
+                            <button id="hintBtn" onclick="showHint()" class="hidden p-3 rounded-xl border border-purple-300 text-purple-600 hover:bg-purple-50" title="Get a Hint">
+                                <i class="fas fa-brain"></i>
+                            </button>
+                        </div>
+
+                        <button id="nextBtn" onclick="nextQuestion()" class="px-10 py-3 rounded-xl bg-blue-600 text-white font-bold hover:bg-blue-700 transition-all shadow-lg shadow-blue-200">
+                            Next Question <i class="fas fa-chevron-right ml-2"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="secondaryContent" class="hidden h-full">
+                    <div class="bg-gray-100 rounded-3xl p-6 h-full flex flex-col">
+                        <h4 class="text-lg font-bold mb-4 flex items-center gap-2">
+                            <i class="fas fa-book-medical text-blue-600"></i> Quick Reference & Notes
+                        </h4>
+                        <div class="flex-grow overflow-y-auto space-y-4">
+                            <div class="bg-white p-4 rounded-xl shadow-sm">
+                                <p class="text-sm font-bold text-gray-600">Current Progress</p>
+                                <div class="flex justify-between mt-2">
+                                    <span>Answered: <span id="statAnswered">0</span></span>
+                                    <span>Flagged: <span id="statFlagged">0</span></span>
+                                </div>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl shadow-sm h-48 flex items-center justify-center text-gray-400 italic text-center">
+                                Use this space for scratchpad during the exam.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-12 flex justify-center">
+                <button onclick="confirmEndExam()" class="text-red-500 hover:text-red-700 font-medium flex items-center gap-2">
+                    <i class="fas fa-stop-circle"></i> End Session Early
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="resultScreen" class="hidden bg-white rounded-3xl shadow-2xl p-8 md:p-12 text-center max-w-3xl mx-auto">
+            <div id="celebrationIcon" class="text-7xl mb-6 animate-bounce">🏆</div>
+            <h2 class="text-4xl font-extrabold mb-2">Session Complete!</h2>
+            <p id="resultFeedback" class="text-xl text-gray-600 mb-8">Excellent work on your medical mastery!</p>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-blue-50 p-6 rounded-2xl">
+                    <p class="text-sm text-blue-600 font-bold">SCORE</p>
+                    <p id="finalScore" class="text-3xl font-black">0%</p>
+                </div>
+                <div class="bg-emerald-50 p-6 rounded-2xl">
+                    <p class="text-sm text-emerald-600 font-bold">CORRECT</p>
+                    <p id="finalCorrect" class="text-3xl font-black">0</p>
+                </div>
+                <div class="bg-purple-50 p-6 rounded-2xl">
+                    <p class="text-sm text-purple-600 font-bold">TIME</p>
+                    <p id="finalTime" class="text-3xl font-black">0:00</p>
+                </div>
+                <div class="bg-amber-50 p-6 rounded-2xl">
+                    <p class="text-sm text-amber-600 font-bold">SKIPPED</p>
+                    <p id="finalSkipped" class="text-3xl font-black">0</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <button onclick="location.reload()" class="bg-blue-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-blue-700 transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-redo"></i> Try Again
+                </button>
+                <button id="quickReviewBtn" onclick="toggleReviewMode()" class="bg-gray-100 text-gray-800 px-8 py-4 rounded-2xl font-bold hover:bg-gray-200 transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-search"></i> Detailed Review
+                </button>
+            </div>
+
+            <div id="detailedReviewList" class="hidden mt-12 text-left space-y-4 max-h-96 overflow-y-auto pr-4"></div>
+        </div>
+    </div>
+
+    <div id="endExamModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full text-center">
+            <h3 class="text-xl font-bold mb-4">Are you sure?</h3>
+            <p class="text-gray-600 mb-6">Ending now will grade only your answered questions.</p>
+            <div class="flex gap-4">
+                <button onclick="toggleModal('endExamModal')" class="flex-1 py-3 bg-gray-100 rounded-xl font-bold">Continue Quiz</button>
+                <button onclick="endQuiz()" class="flex-1 py-3 bg-red-600 text-white rounded-xl font-bold">End Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MASTER_QUESTIONS = [
+            // --- ANGINA (1-30) ---
+            { id: 1, cat: "Angina", en: "A patient develops chest pain during exercise that is relieved by rest. What type of angina?", ar: "مريض يعاني من ألم صدري أثناء المجهود ويختفي بالراحة، ما النوع؟", options: [{t: "Unstable angina", c: false}, {t: "Stable angina", c: true}, {t: "Variant angina", c: false}, {t: "MI", c: false}], rationale: "Stable angina is predictable and relieved by rest or nitroglycerin.", page: "Angina P1" },
+            { id: 2, cat: "Angina", en: "A patient has chest pain at rest and not relieved by nitroglycerin. Diagnosis?", ar: "مريض لديه ألم في الراحة ولا يتحسن بالنترات، ما التشخيص؟", options: [{t: "Stable angina", c: false}, {t: "Unstable angina", c: true}, {t: "Variant angina", c: false}, {t: "Normal pain", c: false}], rationale: "Unstable angina occurs at rest and is more severe than stable angina.", page: "Angina P1" },
+            { id: 3, cat: "Angina", en: "Which mechanism causes unstable angina?", ar: "أي آلية تسبب الذبحة غير المستقرة؟", options: [{t: "Fixed narrowing", c: false}, {t: "Plaque rupture with clot", c: true}, {t: "Infection", c: false}, {t: "Low BP", c: false}], rationale: "Unstable angina involves plaque rupture and thrombus formation.", page: "Angina P1" },
+            { id: 4, cat: "Angina", en: "A patient experiences chest pain at night due to vasospasm. Diagnosis?", ar: "مريض لديه ألم ليلي بسبب تشنج الشريان، ما التشخيص؟", options: [{t: "Stable", c: false}, {t: "Unstable", c: false}, {t: "Variant angina", c: true}, {t: "MI", c: false}], rationale: "Variant (Prinzmetal) angina is caused by coronary artery spasm.", page: "Angina P2" },
+            { id: 5, cat: "Angina", en: "Which drug is FIRST used in acute angina attack?", ar: "أي دواء يستخدم أولاً في نوبة الذبحة؟", options: [{t: "Antibiotics", c: false}, {t: "Nitroglycerin", c: true}, {t: "Insulin", c: false}, {t: "Diuretics", c: false}], rationale: "Nitroglycerin provides rapid vasodilation to relieve pain.", page: "Angina P2" },
+            { id: 6, cat: "Angina", en: "Nitroglycerin works by:", ar: "النيتروغليسرين يعمل عن طريق", options: [{t: "Vasoconstriction", c: false}, {t: "Vasodilation", c: true}, {t: "Increasing HR", c: false}, {t: "Increasing BP", c: false}], rationale: "It dilates veins and arteries, reducing preload and afterload.", page: "Angina P2" },
+            { id: 7, cat: "Angina", en: "A patient feels dizzy after taking nitrate. Cause?", ar: "مريض يشعر بدوخة بعد أخذ النترات السبب؟", options: [{t: "Hypertension", c: false}, {t: "Hypotension", c: true}, {t: "Infection", c: false}, {t: "Hyperglycemia", c: false}], rationale: "Nitrates cause vasodilation which can lead to a drop in blood pressure.", page: "Angina P2" },
+            { id: 8, cat: "Angina", en: "Which parameter decreases with nitrates?", ar: "أي شيء يقل مع النترات؟", options: [{t: "Preload", c: true}, {t: "Oxygen", c: false}, {t: "Glucose", c: false}, {t: "Sodium", c: false}], rationale: "Venous dilation significantly reduces venous return (preload).", page: "Angina P3" },
+            { id: 9, cat: "Angina", en: "A patient should sit before taking nitrate to prevent:", ar: "يجب الجلوس قبل أخذ النترات لتجنب:", options: [{t: "Hypertension", c: false}, {t: "Hypotension", c: true}, {t: "Infection", c: false}, {t: "Tachycardia", c: false}], rationale: "Sitting prevents orthostatic hypotension and syncope.", page: "Angina P3" },
+            { id: 10, cat: "Angina", en: "Which drug decreases heart rate and oxygen demand?", ar: "أي دواء يقلل النبض واحتياج الأكسجين؟", options: [{t: "Beta blockers", c: true}, {t: "Antibiotics", c: false}, {t: "Insulin", c: false}, {t: "Diuretics", c: false}], rationale: "Beta blockers reduce myocardial oxygen demand by lowering HR and contractility.", page: "Angina P3" },
+            { id: 11, cat: "Angina", en: "Stopping beta blockers suddenly may cause:", ar: "إيقاف حاصرات بيتا فجأة قد يسبب:", options: [{t: "Hypotension", c: false}, {t: "Rebound angina", c: true}, {t: "Hypoglycemia", c: false}, {t: "Infection", c: false}], rationale: "Sudden withdrawal can lead to reflex tachycardia and severe angina.", page: "Angina P4" },
+            { id: 12, cat: "Angina", en: "Which drug is useful in vasospastic angina?", ar: "أي دواء مفيد في الذبحة التشنجية؟", options: [{t: "Antibiotics", c: false}, {t: "Calcium channel blockers", c: true}, {t: "Insulin", c: false}, {t: "Diuretics", c: false}], rationale: "CCBs effectively relax coronary artery spasms.", page: "Angina P4" },
+            { id: 13, cat: "Angina", en: "Which factor increases oxygen demand?", ar: "أي عامل يزيد احتياج الأكسجين؟", options: [{t: "Low HR", c: false}, {t: "High HR", c: true}, {t: "Rest", c: false}, {t: "Sleep", c: false}], rationale: "Tachycardia increases the work and oxygen needs of the heart.", page: "Angina P4" },
+            { id: 14, cat: "Angina", en: "Which condition reduces oxygen supply?", ar: "أي حالة تقلل التروية؟", options: [{t: "Vasodilation", c: false}, {t: "Atherosclerosis", c: true}, {t: "Exercise", c: false}, {t: "Sleep", c: false}], rationale: "Atherosclerotic plaques narrow the lumen and reduce blood flow.", page: "Angina P5" },
+            { id: 15, cat: "Angina", en: "Which patient is at highest risk for angina?", ar: "أي مريض أكثر عرضة؟", options: [{t: "Young athlete", c: false}, {t: "Obese smoker hypertensive", c: true}, {t: "Child", c: false}, {t: "Healthy adult", c: false}], rationale: "Risk factors include obesity, smoking, and hypertension.", page: "Angina P5" },
+            { id: 16, cat: "Angina", en: "A diabetic patient may have angina with:", ar: "مريض السكري قد يكون لديه", options: [{t: "Severe pain", c: false}, {t: "No pain", c: true}, {t: "Fever", c: false}, {t: "Rash", c: false}], rationale: "Diabetic neuropathy can cause 'silent' myocardial ischemia.", page: "Angina P5" },
+            { id: 17, cat: "Angina", en: "Which sign indicates a cardiac emergency?", ar: "أي علامة حالة طارئة؟", options: [{t: "Pain relieved by rest", c: false}, {t: "Pain at rest", c: true}, {t: "Mild pain", c: false}, {t: "Short pain", c: false}], rationale: "Pain at rest suggests unstable angina or MI, both emergencies.", page: "Angina P6" },
+            { id: 18, cat: "Angina", en: "Which sign suggests MI instead of angina?", ar: "أي علامة تشير لجلطة؟", options: [{t: "Pain relieved", c: false}, {t: "Pain not relieved", c: true}, {t: "Short pain", c: false}, {t: "Mild pain", c: false}], rationale: "MI pain is typically prolonged and not relieved by rest or nitro.", page: "Angina P6" },
+            { id: 19, cat: "Angina", en: "Which intervention opens a blocked artery mechanically?", ar: "أي إجراء يفتح الشريان؟", options: [{t: "ECG", c: false}, {t: "PCI", c: true}, {t: "Antibiotics", c: false}, {t: "Insulin", c: false}], rationale: "Percutaneous Coronary Intervention uses balloons/stents to open vessels.", page: "Angina P6" },
+            { id: 20, cat: "Angina", en: "CABG is indicated for:", ar: "جراحة CABG تستخدم لـ:", options: [{t: "Mild angina", c: false}, {t: "Severe blockage", c: true}, {t: "Infection", c: false}, {t: "Hypotension", c: false}], rationale: "Bypass surgery is used when blockages are too severe for stenting.", page: "Angina P7" },
+            { id: 21, cat: "Angina", en: "Which lifestyle modification is essential for angina?", ar: "أي تعديل مهم؟", options: [{t: "Smoking", c: false}, {t: "Stop smoking", c: true}, {t: "Increase fat", c: false}, {t: "No exercise", c: false}], rationale: "Smoking cessation is critical to prevent progression of CAD.", page: "Angina P7" },
+            { id: 22, cat: "Angina", en: "Which diet is recommended for heart patients?", ar: "أي نظام غذائي مناسب؟", options: [{t: "High fat", c: false}, {t: "Low fat", c: true}, {t: "High salt", c: false}, {t: "No protein", c: false}], rationale: "Low saturated fat diets help manage cholesterol levels.", page: "Angina P7" },
+            { id: 23, cat: "Angina", en: "Which parameters should a nurse monitor with angina meds?", ar: "ما الذي يجب مراقبته؟", options: [{t: "BP and HR", c: true}, {t: "Hair", c: false}, {t: "Skin", c: false}, {t: "Vision", c: false}], rationale: "BP and HR are directly affected by nitrates and beta blockers.", page: "Angina P8" },
+            { id: 24, cat: "Angina", en: "Which symptom is classic for angina?", ar: "أي عرض كلاسيكي؟", options: [{t: "Chest pain", c: true}, {t: "Fever", c: false}, {t: "Rash", c: false}, {t: "Vomiting", c: false}], rationale: "Substernal chest pressure or pain is the hallmark symptom.", page: "Angina P8" },
+            { id: 25, cat: "Angina", en: "Angina pain often radiates to:", ar: "الألم يمتد إلى:", options: [{t: "Leg", c: false}, {t: "Left arm", c: true}, {t: "Eye", c: false}, {t: "Ear", c: false}], rationale: "Referred pain commonly travels to the left shoulder and arm.", page: "Angina P8" },
+            { id: 26, cat: "Angina", en: "Which drug increases oxygen supply to the heart?", ar: "أي دواء يزيد التروية؟", options: [{t: "Nitrates", c: true}, {t: "Insulin", c: false}, {t: "Antibiotics", c: false}, {t: "Diuretics", c: false}], rationale: "Nitrates dilate coronary arteries to increase blood flow.", page: "Angina P8" },
+            { id: 27, cat: "Angina", en: "Which factor triggers stable angina?", ar: "ما المحفز للذبحة المستقرة؟", options: [{t: "Rest", c: false}, {t: "Exercise", c: true}, {t: "Sleep", c: false}, {t: "Food", c: false}], rationale: "Exercise increases demand, leading to stable angina symptoms.", page: "Angina P9" },
+            { id: 28, cat: "Angina", en: "Which angina occurs unpredictably?", ar: "أي نوع غير متوقع؟", options: [{t: "Stable", c: false}, {t: "Unstable", c: true}, {t: "Variant", c: false}, {t: "Mild", c: false}], rationale: "Unstable angina is unpredictable in onset and severity.", page: "Angina P9" },
+            { id: 29, cat: "Angina", en: "Which angina responds well to rest?", ar: "أي نوع يتحسن بالراحة؟", options: [{t: "Stable", c: true}, {t: "Unstable", c: false}, {t: "Variant", c: false}, {t: "Severe", c: false}], rationale: "Rest restores the balance between oxygen supply and demand in stable angina.", page: "Angina P9" },
+            { id: 30, cat: "Angina", en: "What is the main goal of angina management?", ar: "الهدف الرئيسي من العلاج", options: [{t: "Increase HR", c: false}, {t: "Balance O2 supply/demand", c: true}, {t: "Increase BP", c: false}, {t: "Increase fluid", c: false}], rationale: "Effective therapy ensures the heart receives enough oxygen for its workload.", page: "Angina P10" },
+
+            // --- RENAL & URINARY (101-130) ---
+            { id: 101, cat: "Renal", en: "A patient with renal failure has hyperkalemia. Which drug should be avoided?", ar: "مريض فشل كلوي لديه ارتفاع بوتاسيوم، أي دواء يجب تجنبه؟", options: [{t: "Furosemide", c: false}, {t: "HCTZ", c: false}, {t: "Spironolactone", c: true}, {t: "Mannitol", c: false}], rationale: "Spironolactone retains potassium, which is dangerous in hyperkalemia.", page: "Renal P1" },
+            { id: 102, cat: "Renal", en: "A patient with edema and low potassium. Which diuretic is BEST?", ar: "مريض لديه وذمة ونقص بوتاسيوم، ما أفضل مدر؟", options: [{t: "Furosemide", c: false}, {t: "Thiazide", c: false}, {t: "Spironolactone", c: true}, {t: "Loop", c: false}], rationale: "Spironolactone is potassium-sparing, helping to raise potassium levels.", page: "Renal P1" },
+            { id: 103, cat: "Renal", en: "A patient develops oliguria after hemorrhage. Type of renal failure?", ar: "مريض لديه قلة بول بعد نزيف ما نوع الفشل الكلوي؟", options: [{t: "Intrarenal", c: false}, {t: "Postrenal", c: false}, {t: "Prerenal", c: true}, {t: "Chronic", c: false}], rationale: "Prerenal failure is caused by decreased blood flow (like hemorrhage) to kidneys.", page: "Renal P2" },
+            { id: 104, cat: "Renal", en: "Which condition leads to postrenal failure?", ar: "أي حالة تؤدي إلى فشل كلوي بعدي؟", options: [{t: "Shock", c: false}, {t: "Glomerulonephritis", c: false}, {t: "Kidney tumor", c: false}, {t: "Prostatic enlargement", c: true}], rationale: "Obstruction (like BPH) blocks urine flow after the kidneys.", page: "Renal P2" },
+            { id: 105, cat: "Renal", en: "A patient has hematuria and proteinuria after infection. Diagnosis?", ar: "مريض لديه دم وبروتين في البول بعد عدوى، ما التشخيص؟", options: [{t: "UTI", c: false}, {t: "Glomerulonephritis", c: true}, {t: "Renal stone", c: false}, {t: "CKD", c: false}], rationale: "Inflammation of the glomeruli allows blood and protein into urine.", page: "Renal P2" },
+            { id: 106, cat: "Renal", en: "Which diuretic causes metabolic alkalosis?", ar: "أي مدر بول يسبب قلاء أيضي؟", options: [{t: "Spironolactone", c: false}, {t: "Loop diuretic", c: true}, {t: "Thiazide", c: false}, {t: "Acetazolamide", c: false}], rationale: "Loop diuretics cause loss of H+ ions, leading to alkalosis.", page: "Renal P2" },
+            { id: 107, cat: "Renal", en: "A patient on thiazides develops weakness and arrhythmia. Cause?", ar: "مريض يستخدم الثيازايد ويعاني ضعف و عدم انتظام ضربات القلب، السبب؟", options: [{t: "Hyperkalemia", c: false}, {t: "Hypokalemia", c: true}, {t: "Hypernatremia", c: false}, {t: "Dehydration", c: false}], rationale: "Thiazides cause potassium loss (hypokalemia).", page: "Renal P3" },
+            { id: 108, cat: "Renal", en: "Which structure is mainly responsible for filtration?", ar: "أي جزء مسؤول بشكل رئيسي عن الترشيح؟", options: [{t: "Tubule", c: false}, {t: "Loop of Henle", c: false}, {t: "Glomerulus", c: true}, {t: "Collecting duct", c: false}], rationale: "The glomerulus filters blood into the Bowman's capsule.", page: "Renal P3" },
+            { id: 109, cat: "Renal", en: "A drug increases urine output by blocking Na reabsorption. It is:", ar: "دواء يزيد إخراج البول عن طريق منع امتصاص الصوديوم، ما هو ؟", options: [{t: "Antibiotic", c: false}, {t: "Diuretic", c: true}, {t: "Analgesic", c: false}, {t: "Steroid", c: false}], rationale: "Diuretics work by inhibiting sodium reabsorption in the nephron.", page: "Renal P3" },
+            { id: 110, cat: "Renal", en: "Which electrolyte disturbance is dangerous with spironolactone?", ar: "أي اضطراب خطير مع سبيرونولاكتون؟", options: [{t: "Hypokalemia", c: false}, {t: "Hyperkalemia", c: true}, {t: "Hyponatremia", c: false}, {t: "Hypocalcemia", c: false}], rationale: "It can raise potassium to life-threatening levels.", page: "Renal P4" },
+            { id: 111, cat: "Renal", en: "Which condition requires immediate catheterization?", ar: "أي حالة تحتاج قسطرة فورية؟", options: [{t: "Incontinence", c: false}, {t: "Acute urinary retention", c: true}, {t: "UTI", c: false}, {t: "Hematuria", c: false}], rationale: "Retention causes severe pain and bladder distension.", page: "Renal P4" },
+            { id: 112, cat: "Renal", en: "A patient cannot control urine when coughing. Type?", ar: "مريض لا يستطيع التحكم في البول عند الكحة، ما النوع؟", options: [{t: "Urge", c: false}, {t: "Stress", c: true}, {t: "True", c: false}, {t: "Overflow", c: false}], rationale: "Stress incontinence happens when abdominal pressure increases.", page: "Renal P4" },
+            { id: 113, cat: "Renal", en: "Which drug treats urge incontinence?", ar: "أي دواء يعالج السلس الإلحاحي؟", options: [{t: "Furosemide", c: false}, {t: "Oxybutynin", c: true}, {t: "Insulin", c: false}, {t: "Atenolol", c: false}], rationale: "Oxybutynin relaxes the bladder muscle.", page: "Renal P5" },
+            { id: 114, cat: "Renal", en: "Which lab indicates kidney dysfunction MOST specifically?", ar: "أي تحليل يدل بشكل أدق على خلل الكلى؟", options: [{t: "Hemoglobin", c: false}, {t: "BUN", c: false}, {t: "Creatinine", c: true}, {t: "Sodium", c: false}], rationale: "Creatinine is a reliable indicator of GFR.", page: "Renal P5" },
+            { id: 115, cat: "Renal", en: "A patient has decreased GFR. What happens?", ar: "مريض لديه انخفاض GFR، ماذا يحدث؟", options: [{t: "Increased urine", c: false}, {t: "Decreased waste removal", c: true}, {t: "Increased RBC", c: false}, {t: "Increased sodium excretion", c: false}], rationale: "Waste products like urea and creatinine build up in the blood.", page: "Renal P5" },
+            { id: 116, cat: "Renal", en: "Which hormone is affected in kidney failure causing anemia?", ar: "أي هرمون يتأثر في الفشل الكلوي ويسبب أنيميا؟", options: [{t: "Insulin", c: false}, {t: "Renin", c: false}, {t: "Erythropoietin", c: true}, {t: "ADH", c: false}], rationale: "The kidney produces erythropoietin to stimulate RBC production.", page: "Renal P6" },
+            { id: 117, cat: "Renal", en: "Which is NOT a function of the kidney?", ar: "أي مما يلي ليس من وظائف الكلى؟", options: [{t: "Electrolyte balance", c: false}, {t: "Hormone production", c: false}, {t: "Digestion", c: true}, {t: "Waste excretion", c: false}], rationale: "Digestion occurs in the GI tract, not the kidneys.", page: "Renal P6" },
+            { id: 118, cat: "Renal", en: "Loop diuretics act on which transporter?", ar: "مدرات اللوب تعمل على أي ناقل؟", options: [{t: "NaCl", c: false}, {t: "Na/K/2Cl", c: true}, {t: "Ca channel", c: false}, {t: "H pump", c: false}], rationale: "They block the Na-K-2Cl cotransporter in the Loop of Henle.", page: "Renal P6" },
+            { id: 119, cat: "Renal", en: "A patient on loop diuretics develops hypocalcemia. Why?", ar: "مريض على مدرات اللوب أصيب بنقص الكالسيوم، لماذا؟", options: [{t: "Increased absorption", c: false}, {t: "Increased excretion", c: true}, {t: "Decreased filtration", c: false}, {t: "Hormonal effect", c: false}], rationale: "Loops increase the urinary excretion of calcium.", page: "Renal P6" },
+            { id: 120, cat: "Renal", en: "Which condition is associated with edema in renal disease?", ar: "أي حالة مرتبطة بالوذمة في أمراض الكلى؟", options: [{t: "Fluid retention", c: true}, {t: "Dehydration", c: false}, {t: "Hypoglycemia", c: false}, {t: "Fever", c: false}], rationale: "Kidney disease prevents proper water and salt excretion.", page: "Renal P7" },
+            { id: 121, cat: "Renal", en: "Which intervention is MOST important in renal failure?", ar: "أهم تدخل في الفشل الكلوي؟", options: [{t: "Increase fluids", c: false}, {t: "Monitor electrolytes", c: true}, {t: "Increase potassium", c: false}, {t: "Reduce oxygen", c: false}], rationale: "Life-threatening electrolyte imbalances must be caught early.", page: "Renal P7" },
+            { id: 122, cat: "Renal", en: "Which electrolyte must be monitored closely with diuretics?", ar: "أي عنصر يجب مراقبته مع المدرات؟", options: [{t: "Sodium", c: false}, {t: "Potassium", c: true}, {t: "Calcium", c: false}, {t: "Iron", c: false}], rationale: "Potassium is the most critical ion lost with most diuretics.", page: "Renal P7" },
+            { id: 123, cat: "Renal", en: "Which type of renal failure is caused by kidney damage?", ar: "أي نوع سببه تلف الكلى نفسها ؟", options: [{t: "Prerenal", c: false}, {t: "Intrarenal", c: true}, {t: "Postrenal", c: false}, {t: "Functional", c: false}], rationale: "Intrarenal involves direct damage to kidney tissue.", page: "Renal P8" },
+            { id: 124, cat: "Renal", en: "Which drug decreases potassium excretion?", ar: "أي دواء يقلل إخراج البوتاسيوم؟", options: [{t: "Furosemide", c: false}, {t: "Thiazide", c: false}, {t: "Spironolactone", c: true}, {t: "Mannitol", c: false}], rationale: "Spironolactone is a K-sparing diuretic.", page: "Renal P8" },
+            { id: 125, cat: "Renal", en: "A patient has hypertension due to kidney disease. Which hormone involved?", ar: "مريض لديه ضغط بسبب الكلى، ما الهرمون المسؤول؟", options: [{t: "Insulin", c: false}, {t: "Renin", c: true}, {t: "Cortisol", c: false}, {t: "Thyroxine", c: false}], rationale: "Kidneys release renin to regulate BP via RAAS.", page: "Renal P8" },
+            { id: 126, cat: "Renal", en: "Which is a sign of severe renal failure?", ar: "ما علامة الفشل الكلوي الشديد؟", options: [{t: "Increased urine", c: false}, {t: "Oliguria", c: true}, {t: "Polyuria", c: false}, {t: "Normal BUN", c: false}], rationale: "Low urine output (oliguria) signals failing filtration.", page: "Renal P9" },
+            { id: 127, cat: "Renal", en: "Which condition increases BUN?", ar: "أي حالة ترفع BUN؟", options: [{t: "Liver disease", c: false}, {t: "Renal failure", c: true}, {t: "Asthma", c: false}, {t: "Diabetes", c: false}], rationale: "Nitrogenous wastes build up when kidneys fail.", page: "Renal P9" },
+            { id: 128, cat: "Renal", en: "Which structure reabsorbs most water?", ar: "أي جزء يعيد امتصاص أغلب الماء؟", options: [{t: "Glomerulus", c: false}, {t: "Tubule", c: true}, {t: "Ureter", c: false}, {t: "Bladder", c: false}], rationale: "Proximal and distal tubules handle the bulk of water recovery.", page: "Renal P9" },
+            { id: 129, cat: "Renal", en: "Which condition needs dialysis?", ar: "أي حالة تحتاج غسيل كلوي؟", options: [{t: "Mild infection", c: false}, {t: "Severe renal failure", c: true}, {t: "UTI", c: false}, {t: "Dehydration", c: false}], rationale: "Dialysis filters blood when the kidneys no longer can.", page: "Renal P9" },
+            { id: 130, cat: "Renal", en: "A nurse notes sudden weight gain in renal patient. Cause?", ar: "مريض زاد وزنه فجأة، السبب؟", options: [{t: "Fat gain", c: false}, {t: "Fluid retention", c: true}, {t: "Muscle growth", c: false}, {t: "Infection", c: false}], rationale: "Rapid weight gain is almost always fluid, not fat or muscle.", page: "Renal P10" },
+
+            // --- HYPERTENSION (201-230) ---
+            { id: 201, cat: "Hypertension", en: "A patient on ACE inhibitors develops persistent dry cough. Alternative?", ar: "مريض يستخدم مثبطات ACE وأصيب بكحة جافة مستمرة، ما البديل الأفضل؟", options: [{t: "Beta blocker", c: false}, {t: "ARBs", c: true}, {t: "Diuretics", c: false}, {t: "CCB", c: false}], rationale: "ARBs provide similar benefits without the cough side effect.", page: "HTN P1" },
+            { id: 202, cat: "Hypertension", en: "A hypertensive patient has asthma. Which drug should be avoided?", ar: "مريض ضغط لديه ربو، أي دواء يجب تجنبه؟", options: [{t: "ACEi", c: false}, {t: "Beta blockers", c: true}, {t: "ARBs", c: false}, {t: "Diuretics", c: false}], rationale: "Non-selective beta blockers can cause bronchoconstriction.", page: "HTN P1" },
+            { id: 203, cat: "Hypertension", en: "A patient develops severe dizziness when standing after medication. Cause?", ar: "مريض يشعر بدوخة شديدة عند الوقوف بعد تناول الدواء، السبب؟", options: [{t: "Hypertension", c: false}, {t: "Orthostatic hypotension", c: true}, {t: "Hyperkalemia", c: false}, {t: "Hypoglycemia", c: false}], rationale: "Sudden BP drop on standing is a common side effect of BP meds.", page: "HTN P1" },
+            { id: 204, cat: "Hypertension", en: "Which drug increases potassium levels and should be monitored?", ar: "أي دواء يرفع البوتاسيوم ويجب مراقبته؟", options: [{t: "Thiazide", c: false}, {t: "Loop", c: false}, {t: "ACE inhibitors", c: true}, {t: "Beta blockers", c: false}], rationale: "ACEi inhibit aldosterone, reducing potassium excretion.", page: "HTN P2" },
+            { id: 205, cat: "Hypertension", en: "A patient suddenly stops beta blockers. What is expected?", ar: "مريض أوقف حاصرات بيتا فجأة، ماذا يتوقع؟", options: [{t: "Hypotension", c: false}, {t: "Rebound hypertension", c: true}, {t: "Bradycardia", c: false}, {t: "Hypokalemia", c: false}], rationale: "Stopping beta blockers causes a sympathetic surge.", page: "HTN P2" },
+            { id: 206, cat: "Hypertension", en: "Which mechanism increases BP in hypertension?", ar: "أي آلية ترفع ضغط الدم؟", options: [{t: "Vasodilation", c: false}, {t: "Decreased resistance", c: false}, {t: "Increased SVR", c: true}, {t: "Decreased HR", c: false}], rationale: "High Systemic Vascular Resistance (SVR) is a key factor in HTN.", page: "HTN P2" },
+            { id: 207, cat: "Hypertension", en: "RAAS activation leads to:", ar: "تنشيط RAAS يؤدي إلى:", options: [{t: "Sodium loss", c: false}, {t: "Water loss", c: false}, {t: "Na/Water retention", c: true}, {t: "Decreased volume", c: false}], rationale: "Aldosterone causes the body to keep salt and water.", page: "HTN P3" },
+            { id: 208, cat: "Hypertension", en: "Which patient is most at risk for hypertension?", ar: "أي مريض أكثر عرضة لارتفاع الضغط ؟", options: [{t: "Young athlete", c: false}, {t: "Elderly obese smoker", c: true}, {t: "Child", c: false}, {t: "Underweight person", c: false}], rationale: "Age, obesity, and smoking are major risk factors.", page: "HTN P3" },
+            { id: 209, cat: "Hypertension", en: "A patient on CCB develops ankle swelling. Cause?", ar: "مريض على حاصرات الكالسيوم لديه تورم بالكاحل، السبب؟", options: [{t: "Infection", c: false}, {t: "Vasodilation", c: true}, {t: "Hypoglycemia", c: false}, {t: "Hyperkalemia", c: false}], rationale: "Pre-capillary vasodilation from CCBs leads to peripheral edema.", page: "HTN P3" },
+            { id: 210, cat: "Hypertension", en: "Which drug class directly reduces heart rate?", ar: "أي مجموعة تقلل معدل ضربات القلب مباشرة؟", options: [{t: "ACE inhibitors", c: false}, {t: "Beta blockers", c: true}, {t: "ARBs", c: false}, {t: "Diuretics", c: false}], rationale: "Beta blockers slow the heart's pacemaker and contractility.", page: "HTN P4" },
+            { id: 211, cat: "Hypertension", en: "Best drug class for hypertensive patient with CKD?", ar: "مريض ضغط مع مرض كلوي مزمن، أفضل فئة دوائية؟", options: [{t: "ACE inhibitors", c: true}, {t: "Beta blockers", c: false}, {t: "Alpha blockers", c: false}, {t: "Vasodilators", c: false}], rationale: "ACEi are renal-protective in early CKD.", page: "HTN P4" },
+            { id: 212, cat: "Hypertension", en: "Hypertension caused by excessive SNS activity involves:", ar: "أي حالة سببها زيادة نشاط الجهاز السمبثاوي؟", options: [{t: "Hypotension", c: false}, {t: "Hypertension", c: true}, {t: "Bradycardia", c: false}, {t: "Hypoglycemia", c: false}], rationale: "SNS increases cardiac output and peripheral resistance.", page: "HTN P4" },
+            { id: 213, cat: "Hypertension", en: "A patient on diuretics develops muscle cramps. Cause?", ar: "مريض على مدرات البول يعاني من تقلصات عضلية، السبب؟", options: [{t: "Hyperkalemia", c: false}, {t: "Hypokalemia", c: true}, {t: "Hyperglycemia", c: false}, {t: "Infection", c: false}], rationale: "Potassium loss often results in muscle cramping.", page: "HTN P5" },
+            { id: 214, cat: "Hypertension", en: "Which drug is contraindicated in pregnancy?", ar: "أي دواء ممنوع في الحمل؟", options: [{t: "ARBs", c: false}, {t: "ACE inhibitors", c: true}, {t: "Beta blockers", c: false}, {t: "CCB", c: false}], rationale: "ACEi/ARBs are teratogenic and harmful to the fetus.", page: "HTN P5" },
+            { id: 215, cat: "Hypertension", en: "Which factor MOST increases SVR?", ar: "أي عامل يزيد المقاومة الطرفية؟", options: [{t: "Vasodilation", c: false}, {t: "Vasoconstriction", c: true}, {t: "Low HR", c: false}, {t: "Low SV", c: false}], rationale: "Narrowing of vessels (vasoconstriction) increases resistance.", page: "HTN P5" },
+            { id: 216, cat: "Hypertension", en: "High BP with no clear cause is:", ar: "مريض لديه ضغط مرتفع بدون سبب واضح، النوع؟", options: [{t: "Secondary", c: false}, {t: "Primary", c: true}, {t: "Acute", c: false}, {t: "Renal", c: false}], rationale: "90-95% of HTN is Essential/Primary (unknown cause).", page: "HTN P6" },
+            { id: 217, cat: "Hypertension", en: "Which drug requires monitoring of renal function and K?", ar: "أي دواء يحتاج مراقبة وظائف الكلى والبوتاسيوم؟", options: [{t: "Diuretics", c: false}, {t: "ACE inhibitors", c: true}, {t: "Beta blockers", c: false}, {t: "Alpha blockers", c: false}], rationale: "ACEi can impact GFR and potassium levels.", page: "HTN P6" },
+            { id: 218, cat: "Hypertension", en: "Which lifestyle change is MOST effective?", ar: "أفضل تعديل نمط حياة؟", options: [{t: "Increase salt", c: false}, {t: "DASH diet", c: true}, {t: "Smoking", c: false}, {t: "No activity", c: false}], rationale: "The DASH diet is proven to significantly lower BP.", page: "HTN P6" },
+            { id: 219, cat: "Hypertension", en: "A patient has BP 180/120. This is:", ar: "مريض ضغطه 180/120 ، ماذا يسمى؟", options: [{t: "Normal", c: false}, {t: "Mild", c: false}, {t: "Hypertensive crisis", c: true}, {t: "Low BP", c: false}], rationale: "Levels above 180/120 constitute a medical crisis.", page: "HTN P6" },
+            { id: 220, cat: "Hypertension", en: "Which drug causes reflex tachycardia?", ar: "أي دواء يسبب تسارع نبض انعكاسي؟", options: [{t: "Beta blockers", c: false}, {t: "Vasodilators", c: true}, {t: "ACE inhibitors", c: false}, {t: "ARBs", c: false}], rationale: "Sudden dilation causes the heart to speed up to maintain BP.", page: "HTN P7" },
+            { id: 221, cat: "Hypertension", en: "Which condition results from long-term hypertension?", ar: "أي حالة تنتج عن الضغط المزمن؟", options: [{t: "Stroke", c: true}, {t: "Cold", c: false}, {t: "Allergy", c: false}, {t: "Infection", c: false}], rationale: "Chronic HTN is a primary risk for cerebrovascular accidents.", page: "HTN P7" },
+            { id: 222, cat: "Hypertension", en: "Which drug reduces BP by reducing blood volume?", ar: "أي دواء يخفض الضغط عبر تقليل حجم الدم؟", options: [{t: "Beta blockers", c: false}, {t: "Diuretics", c: true}, {t: "ACE inhibitors", c: false}, {t: "CCB", c: false}], rationale: "Diuretics flush water and sodium out of the circulation.", page: "HTN P7" },
+            { id: 223, cat: "Hypertension", en: "Which system increases HR and BP?", ar: "أي نظام يزيد النبض والضغط؟", options: [{t: "Parasympathetic", c: false}, {t: "Sympathetic", c: true}, {t: "Digestive", c: false}, {t: "Immune", c: false}], rationale: "The sympathetic nervous system is the 'fight or flight' response.", page: "HTN P8" },
+            { id: 224, cat: "Hypertension", en: "A nurse should prioritize monitoring which parameter?", ar: "ما أهم شيء يجب على الممرضة مراقبته؟", options: [{t: "Temperature", c: false}, {t: "BP", c: true}, {t: "Height", c: false}, {t: "Vision", c: false}], rationale: "Regular BP monitoring is essential to track drug efficacy.", page: "HTN P8" },
+            { id: 225, cat: "Hypertension", en: "Which drug class blocks calcium entry into cells?", ar: "أي فئة دوائية تمنع دخول الكالسيوم؟", options: [{t: "ACE inhibitors", c: false}, {t: "CCB", c: true}, {t: "ARBs", c: false}, {t: "Diuretics", c: false}], rationale: "Calcium Channel Blockers prevent smooth muscle contraction.", page: "HTN P8" },
+            { id: 226, cat: "Hypertension", en: "Which factor contributes to HTN pathophysiology?", ar: "أي عامل يساهم في حدوث الضغط؟", options: [{t: "Decreased resistance", c: false}, {t: "Increased SVR", c: true}, {t: "Low HR", c: false}, {t: "Low volume", c: false}], rationale: "Chronic high resistance leads to sustained hypertension.", page: "HTN P9" },
+            { id: 227, cat: "Hypertension", en: "Which drug may cause drowsiness?", ar: "أي دواء قد يسبب نعاس؟", options: [{t: "Centrally acting drugs", c: true}, {t: "ACEi", c: false}, {t: "Diuretics", c: false}, {t: "ARBs", c: false}], rationale: "Clonidine and other central drugs can cross the blood-brain barrier.", page: "HTN P9" },
+            { id: 228, cat: "Hypertension", en: "A patient is advised to rise slowly to avoid:", ar: "ينصح المريض بالوقوف ببطء، لماذا ؟", options: [{t: "Hypertension", c: false}, {t: "Orthostatic hypotension", c: true}, {t: "Hyperkalemia", c: false}, {t: "Infection", c: false}], rationale: "Prevents dizziness and falls caused by postural BP drops.", page: "HTN P9" },
+            { id: 229, cat: "Hypertension", en: "Which complication affects the kidney?", ar: "أي مضاعفة تؤثر على الكلى؟", options: [{t: "CKD", c: true}, {t: "Cold", c: false}, {t: "Asthma", c: false}, {t: "Allergy", c: false}], rationale: "HTN damages renal vessels over time.", page: "HTN P10" },
+            { id: 230, cat: "Hypertension", en: "Which drug class affects RAAS directly?", ar: "أي فئة دوائية تؤثر مباشرة على RAAS؟", options: [{t: "Beta blockers", c: false}, {t: "ACE inhibitors", c: true}, {t: "Diuretics", c: false}, {t: "CCB", c: false}], rationale: "ACEi stop the conversion of Angiotensin I to II.", page: "HTN P10" },
+
+            // --- HEART FAILURE (301-330) ---
+            { id: 301, cat: "Heart Failure", en: "65yo with dyspnea and orthopnea. Type of HF?", ar: "مريض عمره 65 سنة يعاني من ضيق تنفس وعدم القدرة على النوم مستلقياً، ما النوع؟", options: [{t: "Right HF", c: false}, {t: "Left HF", c: true}, {t: "Both", c: false}, {t: "Acute HF", c: false}], rationale: "Left HF causes lung symptoms (dyspnea, orthopnea).", page: "HF P1" },
+            { id: 302, cat: "Heart Failure", en: "Patient has ankle edema, ascites, and JVD. Diagnosis?", ar: "مريض لديه تورم في الكاحل + استسقاء + انتفاخ أوردة الرقبة، ما التشخيص؟", options: [{t: "Left HF", c: false}, {t: "Right HF", c: true}, {t: "Lung disease", c: false}, {t: "Infection", c: false}], rationale: "Right HF causes systemic symptoms (edema, JVD).", page: "HF P1" },
+            { id: 303, cat: "Heart Failure", en: "Patient has EF = 35%. What type of HF?", ar: "مريض لديه كسر قذفي 35%، ما النوع؟", options: [{t: "HFpEF", c: false}, {t: "HFrEF", c: true}, {t: "Normal", c: false}, {t: "Acute", c: false}], rationale: "HFrEF (Reduced) is defined as EF < 40%.", page: "HF P1" },
+            { id: 304, cat: "Heart Failure", en: "Normal EF but HF symptoms. What is this?", ar: "مريض لديه EF طبيعي مع أعراض فشل القلب، ما الحالة؟", options: [{t: "HFrEF", c: false}, {t: "HFpEF", c: true}, {t: "No HF", c: false}, {t: "Acute HF", c: false}], rationale: "HFpEF is heart failure with preserved ejection fraction.", page: "HF P2" },
+            { id: 305, cat: "Heart Failure", en: "HF patient with rapid weight gain. Cause?", ar: "مريض فشل قلبي زاد وزنه بسرعة، السبب؟", options: [{t: "Fat gain", c: false}, {t: "Fluid retention", c: true}, {t: "Muscle gain", c: false}, {t: "Infection", c: false}], rationale: "Rapid changes in weight in HF indicate fluid accumulation.", page: "HF P2" },
+            { id: 306, cat: "Heart Failure", en: "Which drug increases myocardial contractility?", ar: "أي دواء يزيد قوة انقباض عضلة القلب؟", options: [{t: "ACEi", c: false}, {t: "Digoxin", c: true}, {t: "Diuretics", c: false}, {t: "Beta blockers", c: false}], rationale: "Digoxin is a positive inotrope.", page: "HF P2" },
+            { id: 307, cat: "Heart Failure", en: "Before giving digoxin, the nurse should check:", ar: "قبل إعطاء الديجوكسين يجب على الممرضة", options: [{t: "BP", c: false}, {t: "HR", c: true}, {t: "Weight", c: false}, {t: "Temperature", c: false}], rationale: "Digoxin can slow HR; avoid if < 60 bpm.", page: "HF P3" },
+            { id: 308, cat: "Heart Failure", en: "A patient on digoxin develops arrhythmia. Cause?", ar: "مريض على ديجوكسين أصيب بعدم انتظام ضربات القلب، السبب؟", options: [{t: "Toxicity", c: true}, {t: "Hypotension", c: false}, {t: "Infection", c: false}, {t: "Dehydration", c: false}], rationale: "Arrhythmias are a major sign of digitalis toxicity.", page: "HF P3" },
+            { id: 309, cat: "Heart Failure", en: "Which drug reduces fluid overload in HF?", ar: "أي دواء يقلل السوائل الزائدة في فشل القلب؟", options: [{t: "Beta blockers", c: false}, {t: "Diuretics", c: true}, {t: "Digoxin", c: false}, {t: "ARBs", c: false}], rationale: "Diuretics promote the removal of excess fluid.", page: "HF P3" },
+            { id: 310, cat: "Heart Failure", en: "Which system is activated in HF to compensate?", ar: "أي نظام ينشط لتعويض فشل القلب؟", options: [{t: "Digestive", c: false}, {t: "RAAS", c: true}, {t: "Immune", c: false}, {t: "Nervous", c: false}], rationale: "RAAS and SNS activate to try to maintain cardiac output.", page: "HF P4" },
+            { id: 311, cat: "Heart Failure", en: "RAAS activation leads to:", ar: "تنشيط RAAS يؤدي إلى:", options: [{t: "Fluid loss", c: false}, {t: "Sodium retention", c: true}, {t: "Low BP", c: false}, {t: "Decreased HR", c: false}], rationale: "Aldosterone causes the body to keep sodium and water.", page: "HF P4" },
+            { id: 312, cat: "Heart Failure", en: "A patient has pulmonary congestion. Which side HF?", ar: "مريض لديه احتقان رئوي، أي نوع؟", options: [{t: "Right HF", c: false}, {t: "Left HF", c: true}, {t: "Both", c: false}, {t: "None", c: false}], rationale: "The left side pumps to the body; failure backs up into lungs.", page: "HF P4" },
+            { id: 313, cat: "Heart Failure", en: "Which sign is specific for right HF?", ar: "أي علامة خاصة بالفشل الأيمن؟", options: [{t: "Dyspnea", c: false}, {t: "Edema", c: true}, {t: "Cough", c: false}, {t: "Chest pain", c: false}], rationale: "Systemic edema is a hallmark of right-sided failure.", page: "HF P5" },
+            { id: 314, cat: "Heart Failure", en: "Which sign indicates worsening HF?", ar: "أي علامة تدل على تدهور الحالة؟", options: [{t: "Weight loss", c: false}, {t: "Sudden weight gain", c: true}, {t: "Normal BP", c: false}, {t: "Normal HR", c: false}], rationale: "Fast weight gain means heart can't handle the fluid load.", page: "HF P5" },
+            { id: 315, cat: "Heart Failure", en: "Which drug reduces afterload?", ar: "أي دواء يقلل الحمل اللاحق؟", options: [{t: "ACE inhibitors", c: true}, {t: "Digoxin", c: false}, {t: "Diuretics", c: false}, {t: "Insulin", c: false}], rationale: "Dilating arteries reduces the resistance the heart pumps against.", page: "HF P5" },
+            { id: 316, cat: "Heart Failure", en: "Which HF type is common in elderly with hypertension?", ar: "أي نوع شائع عند كبار السن مع الضغط؟", options: [{t: "HFrEF", c: false}, {t: "HFpEF", c: true}, {t: "Acute", c: false}, {t: "Right HF", c: false}], rationale: "Chronic HTN often leads to diastolic failure (HFpEF).", page: "HF P6" },
+            { id: 317, cat: "Heart Failure", en: "Which condition leads to HF?", ar: "أي حالة تؤدي لفشل القلب؟", options: [{t: "MI", c: true}, {t: "Cold", c: false}, {t: "Allergy", c: false}, {t: "Infection", c: false}], rationale: "Heart attacks damage muscle, leading to pump failure.", page: "HF P6" },
+            { id: 318, cat: "Heart Failure", en: "Which intervention improves survival in HF?", ar: "أي تدخل يحسن البقاء؟", options: [{t: "ACE inhibitors", c: true}, {t: "Antibiotics", c: false}, {t: "Insulin", c: false}, {t: "Antihistamines", c: false}], rationale: "ACEi block the remodeling process and improve long-term survival.", page: "HF P6" },
+            { id: 319, cat: "Heart Failure", en: "Which complication is life-threatening in HF?", ar: "أي مضاعفة خطيرة؟", options: [{t: "Stroke", c: true}, {t: "Cold", c: false}, {t: "Allergy", c: false}, {t: "Fever", c: false}], rationale: "Stagnant blood in the heart can cause clots leading to strokes.", page: "HF P6" },
+            { id: 320, cat: "Heart Failure", en: "Cannot lie flat due to breathing difficulty. Term?", ar: "مريض لا يستطيع الاستلقاء بسبب ضيق التنفس، ما المصطلح؟", options: [{t: "Dyspnea", c: false}, {t: "Orthopnea", c: true}, {t: "Tachycardia", c: false}, {t: "Cyanosis", c: false}], rationale: "Orthopnea is the need to sit up to breathe easily.", page: "HF P7" },
+            { id: 321, cat: "Heart Failure", en: "Which drug must NOT be stopped suddenly?", ar: "أي دواء لا يجب إيقافه فجأة؟", options: [{t: "ACEi", c: false}, {t: "Beta blockers", c: true}, {t: "Diuretics", c: false}, {t: "Digoxin", c: false}], rationale: "Beta blocker withdrawal can cause dangerous heart rates.", page: "HF P7" },
+            { id: 322, cat: "Heart Failure", en: "Which parameter is MOST important to monitor daily in HF?", ar: "ما أهم شيء يجب مراقبته يومياً؟", options: [{t: "BP", c: false}, {t: "Weight", c: true}, {t: "Temperature", c: false}, {t: "Vision", c: false}], rationale: "Daily weights catch fluid shifts early.", page: "HF P7" },
+            { id: 323, cat: "Heart Failure", en: "Which symptom indicates fluid overload?", ar: "أي عرض يدل على زيادة السوائل؟", options: [{t: "Weight loss", c: false}, {t: "Edema", c: true}, {t: "Dry skin", c: false}, {t: "Fever", c: false}], rationale: "Swelling in ankles/legs is a primary sign of fluid buildup.", page: "HF P8" },
+            { id: 324, cat: "Heart Failure", en: "Which drug decreases preload?", ar: "أي دواء يقلل الحمل المسبق؟", options: [{t: "Diuretics", c: true}, {t: "Beta blockers", c: false}, {t: "Digoxin", c: false}, {t: "ARBs", c: false}], rationale: "Removing fluid reduces the volume returning to the heart.", page: "HF P8" },
+            { id: 325, cat: "Heart Failure", en: "Which parameter reflects heart pumping efficiency?", ar: "أي مقياس يعكس كفاءة ضخ القلب؟", options: [{t: "HR", c: false}, {t: "EF", c: true}, {t: "BP", c: false}, {t: "RR", c: false}], rationale: "Ejection Fraction measures what % of blood is pumped out.", page: "HF P8" },
+            { id: 326, cat: "Heart Failure", en: "A patient with HF has JVD. Cause?", ar: "مريض لديه انتفاخ أوردة الرقبة، السبب؟", options: [{t: "Lung congestion", c: false}, {t: "Systemic congestion", c: true}, {t: "Infection", c: false}, {t: "Dehydration", c: false}], rationale: "Backup into the right side causes pressure in the jugular vein.", page: "HF P9" },
+            { id: 327, cat: "Heart Failure", en: "Which sign is related to left HF?", ar: "أي علامة مرتبطة بالفشل الأيسر ؟", options: [{t: "Edema", c: false}, {t: "Dyspnea", c: true}, {t: "Ascites", c: false}, {t: "JVD", c: false}], rationale: "Left side failure directly causes shortness of breath.", page: "HF P9" },
+            { id: 328, cat: "Heart Failure", en: "Which condition causes HF progression?", ar: "أي عامل يسبب تدهور الفشل القلبي؟", options: [{t: "Compensation mechanisms", c: true}, {t: "Exercise", c: false}, {t: "Diet", c: false}, {t: "Sleep", c: false}], rationale: "Chronic SNS/RAAS activation eventually damages the heart further.", page: "HF P9" },
+            { id: 329, cat: "Heart Failure", en: "Which lifestyle advice is correct?", ar: "أي نصيحة صحيحة؟", options: [{t: "Increase salt", c: false}, {t: "Reduce sodium", c: true}, {t: "Smoking", c: false}, {t: "No activity", c: false}], rationale: "Low sodium prevents fluid retention.", page: "HF P9" },
+            { id: 330, cat: "Heart Failure", en: "Main goal of HF therapy:", ar: "الهدف الرئيسي من علاج فشل القلب", options: [{t: "Increase BP", c: false}, {t: "Improve symptoms/survival", c: true}, {t: "Increase HR", c: false}, {t: "Increase fluid", c: false}], rationale: "Treatments aim to let patients live longer and feel better.", page: "HF P10" },
+
+            // --- ARRHYTHMIA (401-430) ---
+            { id: 401, cat: "Arrhythmia", en: "HR = 45 and dizziness. What is the diagnosis?", ar: "مريض لديه نبض 45 مع دوخة، ما التشخيص؟", options: [{t: "Tachy", c: false}, {t: "Bradyarrhythmia", c: true}, {t: "Normal", c: false}, {t: "HTN", c: false}], rationale: "HR below 60 is bradycardia.", page: "Arrhy P1" },
+            { id: 402, cat: "Arrhythmia", en: "HR = 130 and palpitations. Type of arrhythmia?", ar: "مريض نبضه 130 مع خفقان، ما نوع اضطراب النظم؟", options: [{t: "Brady", c: false}, {t: "Tachyarrhythmia", c: true}, {t: "Normal", c: false}, {t: "Hypotension", c: false}], rationale: "HR above 100 is tachycardia.", page: "Arrhy P1" },
+            { id: 403, cat: "Arrhythmia", en: "Which structure initiates the electrical impulse?", ar: "أي جزء يبدأ الإشارة الكهربائية؟", options: [{t: "AV node", c: false}, {t: "SA node", c: true}, {t: "His", c: false}, {t: "Purkinje", c: false}], rationale: "SA node is the primary pacemaker.", page: "Arrhy P1" },
+            { id: 404, cat: "Arrhythmia", en: "Which structure delays impulse conduction?", ar: "أي جزء يؤخر الإشارة الكهربائية؟", options: [{t: "SA node", c: false}, {t: "AV node", c: true}, {t: "Purkinje", c: false}, {t: "Ventricles", c: false}], rationale: "The AV node delay allows ventricles to fill.", page: "Arrhy P2" },
+            { id: 405, cat: "Arrhythmia", en: "Irregular ECG due to abnormal impulse loop. Cause?", ar: "مريض لديه ECG غير منتظم بسبب دوران الإشارة، ما السبب؟", options: [{t: "Automaticity", c: false}, {t: "Re-entry", c: true}, {t: "Normal", c: false}, {t: "Hypotension", c: false}], rationale: "Re-entry is a common circuit mechanism for arrhythmias.", page: "Arrhy P2" },
+            { id: 406, cat: "Arrhythmia", en: "Which electrolyte imbalance is MOST dangerous?", ar: "أي اضطراب في الأملاح هو الأخطر ؟", options: [{t: "Sodium", c: false}, {t: "Potassium", c: true}, {t: "Calcium", c: false}, {t: "Iron", c: false}], rationale: "Potassium levels directly control heart electricity.", page: "Arrhy P2" },
+            { id: 407, cat: "Arrhythmia", en: "Arrhythmia patient complains of fainting. Cause?", ar: "مريض يعاني من إغماء، ما السبب؟", options: [{t: "High BP", c: false}, {t: "Decreased perfusion", c: true}, {t: "Infection", c: false}, {t: "Fever", c: false}], rationale: "Poor output from arrhythmia leads to brain ischemia.", page: "Arrhy P3" },
+            { id: 408, cat: "Arrhythmia", en: "Which condition can trigger arrhythmia?", ar: "أي حالة يمكن أن تسبب اضطراب نظم؟", options: [{t: "Ischemia", c: true}, {t: "Sleep", c: false}, {t: "Diet", c: false}, {t: "Exercise", c: false}], rationale: "Lack of oxygen makes heart cells irritable.", page: "Arrhy P3" },
+            { id: 409, cat: "Arrhythmia", en: "Which treatment restores rhythm immediately?", ar: "أي علاج يعيد النظم فوراً؟", options: [{t: "Diuretics", c: false}, {t: "Cardioversion", c: true}, {t: "Antibiotics", c: false}, {t: "Insulin", c: false}], rationale: "Electricity can instantly reset the heart's timing.", page: "Arrhy P3" },
+            { id: 410, cat: "Arrhythmia", en: "Which device treats life-threatening tachy?", ar: "أي جهاز يعالج اضطرابات النظم السريعة الخطيرة؟", options: [{t: "Pacemaker", c: false}, {t: "ICD", c: true}, {t: "Stent", c: false}, {t: "Monitor", c: false}], rationale: "ICDs shock the heart back to rhythm during V-Fib.", page: "Arrhy P4" },
+            { id: 411, cat: "Arrhythmia", en: "Which device is used for bradycardia?", ar: "أي جهاز يستخدم لعلاج بطء القلب؟", options: [{t: "ICD", c: false}, {t: "Pacemaker", c: true}, {t: "ECG", c: false}, {t: "Monitor", c: false}], rationale: "Pacemakers generate the beat when the heart is too slow.", page: "Arrhy P4" },
+            { id: 412, cat: "Arrhythmia", en: "What is abnormal automaticity?", ar: "مريض لديه زيادة في التلقائية، ماذا يحدث؟", options: [{t: "Normal", c: false}, {t: "Abnormal impulse formation", c: true}, {t: "Low BP", c: false}, {t: "No change", c: false}], rationale: "Ectopic sites start firing when they shouldn't.", page: "Arrhy P4" },
+            { id: 413, cat: "Arrhythmia", en: "Which class blocks sodium channels?", ar: "أي فئة دوائية تمنع قنوات الصوديوم؟", options: [{t: "Class I", c: true}, {t: "Class II", c: false}, {t: "Class III", c: false}, {t: "Class IV", c: false}], rationale: "Class I antiarrhythmics target Na channels.", page: "Arrhy P4" },
+            { id: 414, cat: "Arrhythmia", en: "Which class blocks beta receptors?", ar: "أي فئة تمنع مستقبلات بيتا؟", options: [{t: "Class I", c: false}, {t: "Class II", c: true}, {t: "Class III", c: false}, {t: "Class IV", c: false}], rationale: "Class II are the beta blockers.", page: "Arrhy P5" },
+            { id: 415, cat: "Arrhythmia", en: "Which class blocks potassium channels?", ar: "أي فئة تمنع قنوات البوتاسيوم؟", options: [{t: "Class I", c: false}, {t: "Class II", c: false}, {t: "Class III", c: true}, {t: "Class IV", c: false}], rationale: "Class III prolong the action potential.", page: "Arrhy P5" },
+            { id: 416, cat: "Arrhythmia", en: "Which class blocks calcium channels?", ar: "أي فئة تمنع قنوات الكالسيوم؟", options: [{t: "Class I", c: false}, {t: "Class II", c: false}, {t: "Class III", c: false}, {t: "Class IV", c: true}], rationale: "Class IV are CCBs like verapamil.", page: "Arrhy P5" },
+            { id: 417, cat: "Arrhythmia", en: "New arrhythmia while on drugs. Cause?", ar: "مريض على أدوية اضطراب نظم وظهر اضطراب جديد، ما التفسير؟", options: [{t: "Infection", c: false}, {t: "Drug effect", c: true}, {t: "Diet", c: false}, {t: "Exercise", c: false}], rationale: "Antiarrhythmic drugs can be pro-arrhythmic.", page: "Arrhy P6" },
+            { id: 418, cat: "Arrhythmia", en: "Monitor continuously:", ar: "أي شيء يجب مراقبته باستمرار ؟", options: [{t: "Weight", c: false}, {t: "ECG", c: true}, {t: "Temperature", c: false}, {t: "Height", c: false}], rationale: "Cardiac telemetry tracks rhythm changes in real-time.", page: "Arrhy P6" },
+            { id: 419, cat: "Arrhythmia", en: "Sign of worsening arrhythmia:", ar: "أي عرض يدل على تدهور الحالة؟", options: [{t: "Fatigue", c: false}, {t: "Syncope", c: true}, {t: "Sleep", c: false}, {t: "Appetite", c: false}], rationale: "Loss of consciousness indicates severe cerebral hypoperfusion.", page: "Arrhy P6" },
+            { id: 420, cat: "Arrhythmia", en: "Which system affects arrhythmia through stress?", ar: "أي نظام يؤثر على اضطراب النظم بسبب التوتر ؟", options: [{t: "Digestive", c: false}, {t: "ANS", c: true}, {t: "Immune", c: false}, {t: "Skeletal", c: false}], rationale: "The Autonomic Nervous System mediates stress responses.", page: "Arrhy P7" },
+            { id: 421, cat: "Arrhythmia", en: "Lifestyle factor to avoid:", ar: "أي عامل يجب تجنببه؟", options: [{t: "Exercise", c: false}, {t: "Caffeine", c: true}, {t: "Water", c: false}, {t: "Sleep", c: false}], rationale: "Caffeine is a stimulant that triggers palpitations.", page: "Arrhy P7" },
+            { id: 422, cat: "Arrhythmia", en: "Which complication is life-threatening?", ar: "أي مضاعفة خطيرة؟", options: [{t: "Stroke", c: true}, {t: "Cold", c: false}, {t: "Rash", c: false}, {t: "Fever", c: false}], rationale: "Arrhythmias like A-Fib increase stroke risk significantly.", page: "Arrhy P7" },
+            { id: 423, cat: "Arrhythmia", en: "Symptom of tachyarrhythmia:", ar: "أي عرض يدل على تسارع النظم؟", options: [{t: "Slow HR", c: false}, {t: "Palpitations", c: true}, {t: "Low BP", c: false}, {t: "Sleep", c: false}], rationale: "Feeling the fast heart beat is called palpitations.", page: "Arrhy P8" },
+            { id: 424, cat: "Arrhythmia", en: "Shortness of breath + arrhythmia. Cause?", ar: "مريض لديه ضيق تنفس مع اضطراب نظم، ما السبب؟", options: [{t: "High perfusion", c: false}, {t: "Decreased CO", c: true}, {t: "High glucose", c: false}, {t: "Infection", c: false}], rationale: "Inefficient rhythm lowers Cardiac Output.", page: "Arrhy P8" },
+            { id: 425, cat: "Arrhythmia", en: "Which intervention prevents recurrence?", ar: "أي تدخل يمنع تكرار الحالة؟", options: [{t: "Lifestyle mod", c: true}, {t: "Sleep", c: false}, {t: "Water", c: false}, {t: "Rest", c: false}], rationale: "Managing triggers and taking meds prevents episodes.", page: "Arrhy P8" },
+            { id: 426, cat: "Arrhythmia", en: "Which drug class reduces HR?", ar: "أي فئة دوائية تقلل معدل القلب؟", options: [{t: "Class I", c: false}, {t: "Class II", c: true}, {t: "Class III", c: false}, {t: "Class IV", c: false}], rationale: "Beta blockers (Class II) directly slow the rate.", page: "Arrhy P8" },
+            { id: 427, cat: "Arrhythmia", en: "Symptom of poor perfusion:", ar: "أي عرض يدل على ضعف التروية؟", options: [{t: "Dizziness", c: true}, {t: "Fever", c: false}, {t: "Rash", c: false}, {t: "Pain", c: false}], rationale: "Dizziness is caused by low blood flow to the brain.", page: "Arrhy P9" },
+            { id: 428, cat: "Arrhythmia", en: "Conduction block involves:", ar: "أي سبب مرتبط بانسداد التوصيل؟", options: [{t: "Re-entry", c: false}, {t: "Conduction defect", c: true}, {t: "Normal", c: false}, {t: "Sleep", c: false}], rationale: "Blocked pathways cause rhythm irregularities.", page: "Arrhy P9" },
+            { id: 429, cat: "Arrhythmia", en: "Which parameter reflects electrical activity?", ar: "أي شيء يعكس النشاط الكهربائي للقلب؟", options: [{t: "BP", c: false}, {t: "ECG", c: true}, {t: "HR", c: false}, {t: "Weight", c: false}], rationale: "Electrocardiogram records the heart's electrical signals.", page: "Arrhy P9" },
+            { id: 430, cat: "Arrhythmia", en: "Main goal of arrhythmia treatment:", ar: "الهدف الرئيسي من علاج اضطراب النظم", options: [{t: "Increase HR", c: false}, {t: "Restore normal rhythm", c: true}, {t: "Increase BP", c: false}, {t: "Increase fluid", c: false}], rationale: "Getting back to sinus rhythm is the primary aim.", page: "Arrhy P10" },
+
+            // --- ANEMIA (501-530) ---
+            { id: 501, cat: "Anemia", en: "Fatigue, pallor, low Hb. Primary problem?", ar: "مريض يعاني من تعب وشحوب والهيموغلوبين منخفض ما المشكلة الأساسية؟", options: [{t: "Infection", c: false}, {t: "Decreased O2 capacity", c: true}, {t: "High BP", c: false}, {t: "High glucose", c: false}], rationale: "Hemoglobin carries oxygen; low levels reduce oxygenation.", page: "Anemia P1" },
+            { id: 502, cat: "Anemia", en: "Chronic blood loss anemia type?", ar: "مريض لديه أنيميا بسبب فقدان دم مزمن ما النوع الأكثر احتمالاً؟", options: [{t: "Macro", c: false}, {t: "Microcytic", c: true}, {t: "Normo", c: false}, {t: "Hemolytic", c: false}], rationale: "Chronic loss leads to iron deficiency, which is microcytic.", page: "Anemia P1" },
+            { id: 503, cat: "Anemia", en: "Low B12 + neurological symptoms. Diagnosis?", ar: "مريض لديه نقص فيتامين ب 12 مع أعراض عصبية، ما التشخيص؟", options: [{t: "Iron def", c: false}, {t: "Macrocytic", c: true}, {t: "Normo", c: false}, {t: "Infection", c: false}], rationale: "B12 deficiency causes large cells and nerve damage.", page: "Anemia P1" },
+            { id: 504, cat: "Anemia", en: "Anemia in CKD mechanism?", ar: "ما الآلية التي تفسر الأنيميا في الفشل الكلوي المزمن؟", options: [{t: "High RBC", c: false}, {t: "Decreased EPO", c: true}, {t: "Infection", c: false}, {t: "High glucose", c: false}], rationale: "Sick kidneys can't produce enough erythropoietin.", page: "Anemia P2" },
+            { id: 505, cat: "Anemia", en: "Lab finding in iron deficiency:", ar: "أي نتيجة مخبرية متوقعة في أنيميا نقص الحديد؟", options: [{t: "High Hb", c: false}, {t: "Low Hb", c: true}, {t: "High RBC", c: false}, {t: "High O2", c: false}], rationale: "Hemoglobin is always low in clinical anemia.", page: "Anemia P2" },
+            { id: 506, cat: "Anemia", en: "Microcytic anemia cause:", ar: "مريض لديه أنيميا صغيرة الحجم، ما السبب الأكثر احتمالاً؟", options: [{t: "B12 def", c: false}, {t: "Iron deficiency", c: true}, {t: "Infection", c: false}, {t: "Dehydration", c: false}], rationale: "Iron is required for hemoglobin; without it, cells stay small.", page: "Anemia P2" },
+            { id: 507, cat: "Anemia", en: "Macrocytic anemia deficiency:", ar: "مريض لديه أنيميا كبيرة الحجم، ما النقص؟", options: [{t: "Iron", c: false}, {t: "B12", c: true}, {t: "Sodium", c: false}, {t: "Calcium", c: false}], rationale: "B12/Folate are needed for DNA and cell size regulation.", page: "Anemia P3" },
+            { id: 508, cat: "Anemia", en: "Anemia due to RBC destruction:", ar: "مريض لديه أنيميا بسبب تكسير كريات الدم ما النوع؟", options: [{t: "Hemolytic", c: true}, {t: "Iron def", c: false}, {t: "Normo", c: false}, {t: "Infection", c: false}], rationale: "Hemolysis is the premature breakdown of RBCs.", page: "Anemia P3" },
+            { id: 509, cat: "Anemia", en: "Sign of severe anemia:", ar: "أي عرض يدل على أنيميا شديدة؟", options: [{t: "Fatigue", c: false}, {t: "Syncope", c: true}, {t: "Normal HR", c: false}, {t: "Appetite", c: false}], rationale: "Fainting occurs when oxygen to the brain is critically low.", page: "Anemia P3" },
+            { id: 510, cat: "Anemia", en: "How does the body compensate for anemia?", ar: "كيف يعوض الجسم الأنيميا؟", options: [{t: "Lower HR", c: false}, {t: "Increase HR", c: true}, {t: "Lower O2", c: false}, {t: "Sleep", c: false}], rationale: "Tachycardia moves the limited oxygen around faster.", page: "Anemia P4" },
+            { id: 511, cat: "Anemia", en: "Highest risk for iron deficiency:", ar: "أي مريض أكثر عرضة لنقص الحديد؟", options: [{t: "Adult male", c: false}, {t: "Menstruating female", c: true}, {t: "Athlete", c: false}, {t: "Child", c: false}], rationale: "Blood loss during menses depletes iron stores.", page: "Anemia P4" },
+            { id: 512, cat: "Anemia", en: "Iron overdose effects:", ar: "مريض أخذ جرعة زائدة من الحديد، ماذا يتوقع؟", options: [{t: "Fever", c: false}, {t: "Vomiting and shock", c: true}, {t: "Rash", c: false}, {t: "Sleep", c: false}], rationale: "Free iron is toxic and causes systemic collapse.", page: "Anemia P4" },
+            { id: 513, cat: "Anemia", en: "Vitamin needed for DNA synthesis:", ar: "أي فيتامين مهم لتصنيع DNA؟", options: [{t: "Vit C", c: false}, {t: "Folic acid", c: true}, {t: "Vit D", c: false}, {t: "Vit K", c: false}], rationale: "Folate is critical for rapid cell division.", page: "Anemia P4" },
+            { id: 514, cat: "Anemia", en: "Folic acid deficiency causes:", ar: "نقص حمض الفوليك يسبب", options: [{t: "Micro", c: false}, {t: "Macrocytic", c: true}, {t: "Normo", c: false}, {t: "No anemia", c: false}], rationale: "Folate deficiency prevents cells from dividing, making them large.", page: "Anemia P5" },
+            { id: 515, cat: "Anemia", en: "Anemia with normal RBC size:", ar: "مريض لديه أنيميا مع حجم طبيعي لكريات الدم، ما النوع؟", options: [{t: "Micro", c: false}, {t: "Macro", c: false}, {t: "Normocytic", c: true}, {t: "Hemolytic", c: false}], rationale: "Acute loss or chronic disease often presents as normocytic.", page: "Anemia P5" },
+            { id: 516, cat: "Anemia", en: "Which condition causes hemolysis?", ar: "أي حالة تسبب تكسير كريات الدم؟", options: [{t: "Sickle cell", c: true}, {t: "Iron def", c: false}, {t: "Sleep", c: false}, {t: "Diet", c: false}], rationale: "The sickled shape leads to early cell death.", page: "Anemia P5" },
+            { id: 517, cat: "Anemia", en: "Sickle cell disease is:", ar: "الأنيميا المنجلية هي:", options: [{t: "Infection", c: false}, {t: "Genetic disorder", c: true}, {t: "Nutritional", c: false}, {t: "Acute", c: false}], rationale: "It is an inherited hemoglobinopathy.", page: "Anemia P6" },
+            { id: 518, cat: "Anemia", en: "Hydroxyurea works by:", ar: "دواء Hydroxyurea يعمل عن طريق", options: [{t: "Lower Hb", c: false}, {t: "Increasing HbF", c: true}, {t: "High BP", c: false}, {t: "Low HR", c: false}], rationale: "Fetal hemoglobin (HbF) prevents sickling.", page: "Anemia P6" },
+            { id: 519, cat: "Anemia", en: "Sign of poor oxygen delivery:", ar: "أي علامة تدل على نقص وصول الأكسجين؟", options: [{t: "Pallor", c: true}, {t: "Rash", c: false}, {t: "Fever", c: false}, {t: "Cough", c: false}], rationale: "Pale skin indicates low blood oxygenation.", page: "Anemia P6" },
+            { id: 520, cat: "Anemia", en: "Most important parameter to monitor:", ar: "أي فحص هو الأهم للمراقبة؟", options: [{t: "BP", c: false}, {t: "Hb", c: true}, {t: "Temperature", c: false}, {t: "Weight", c: false}], rationale: "Hb levels confirm severity and progress.", page: "Anemia P7" },
+            { id: 521, cat: "Anemia", en: "Treatment for severe anemia:", ar: "أي علاج يستخدم في الأنيميا الشديدة؟", options: [{t: "Diet", c: false}, {t: "Blood transfusion", c: true}, {t: "Exercise", c: false}, {t: "Sleep", c: false}], rationale: "Transfusions provide immediate RBC replacement.", page: "Anemia P7" },
+            { id: 522, cat: "Anemia", en: "Which condition reduces RBC production?", ar: "أي حالة تقلل إنتاج كريات الدم الحمراء؟", options: [{t: "CKD", c: true}, {t: "Exercise", c: false}, {t: "Diet", c: false}, {t: "Sleep", c: false}], rationale: "Chronic disease shuts down marrow/kidney support.", page: "Anemia P7" },
+            { id: 523, cat: "Anemia", en: "Which lab value confirms anemia?", ar: "أي تحليل يؤكد وجود الأنيميا؟", options: [{t: "BP", c: false}, {t: "Hb", c: true}, {t: "HR", c: false}, {t: "RR", c: false}], rationale: "Hb level is the defining diagnostic value.", page: "Anemia P8" },
+            { id: 524, cat: "Anemia", en: "Which deficiency causes neurological symptoms?", ar: "أي نقص يسبب أعراض عصبية؟", options: [{t: "Iron", c: false}, {t: "B12 deficiency", c: true}, {t: "Sodium", c: false}, {t: "Calcium", c: false}], rationale: "B12 is essential for myelin sheath maintenance.", page: "Anemia P8" },
+            { id: 525, cat: "Anemia", en: "Which diet is recommended for anemia?", ar: "أي نظام غذائي يُنصح به في الأنيميا؟", options: [{t: "Low iron", c: false}, {t: "Iron-rich", c: true}, {t: "High sugar", c: false}, {t: "Low protein", c: false}], rationale: "Iron from meat/greens builds hemoglobin.", page: "Anemia P8" },
+            { id: 526, cat: "Anemia", en: "Which factor contributes to anemia?", ar: "أي عامل يساهم في حدوث الأنيميا؟", options: [{t: "Blood loss", c: true}, {t: "Exercise", c: false}, {t: "Sleep", c: false}, {t: "Water", c: false}], rationale: "Trauma or menses are common causes of iron loss.", page: "Anemia P8" },
+            { id: 527, cat: "Anemia", en: "Condition leading to chronic anemia:", ar: "أي حالة تؤدي إلى أنيميا مزمنة؟", options: [{t: "CKD", c: true}, {t: "Cold", c: false}, {t: "Rash", c: false}, {t: "Allergy", c: false}], rationale: "Long-term failure of kidneys prevents RBC renewal.", page: "Anemia P9" },
+            { id: 528, cat: "Anemia", en: "Anemia increases oxygen demand by:", ar: "أي آلية تزيد احتياج الأكسجين في الأنيميا؟", options: [{t: "Low HR", c: false}, {t: "High HR", c: true}, {t: "Sleep", c: false}, {t: "Rest", c: false}], rationale: "Fast heart rate is required to circulate less O2.", page: "Anemia P9" },
+            { id: 529, cat: "Anemia", en: "Symptom of low perfusion in anemia:", ar: "أي عرض يدل على نقص التروية؟", options: [{t: "Dizziness", c: true}, {t: "Fever", c: false}, {t: "Rash", c: false}, {t: "Pain", c: false}], rationale: "Brain O2 levels drop, causing vertigo.", page: "Anemia P9" },
+            { id: 530, cat: "Anemia", en: "Main goal of anemia treatment:", ar: "الهدف الرئيسي من علاج الأنيميا:", options: [{t: "Increase BP", c: false}, {t: "Improve O2 delivery", c: true}, {t: "Increase glucose", c: false}, {t: "Increase sodium", c: false}], rationale: "Restoring oxygen flow is the primary clinical objective.", page: "Anemia P10" }
+        ];
+
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let score = 0;
+        let userAnswers = [];
+        let flaggedQuestions = new Set();
+        let startTime, timerInterval;
+        let qCount = 30;
+        let isSplitScreen = false;
+        let hintsUsed = 0;
+
+        function setTheme(theme) {
+            const colors = {
+                blue: { bg: '#eff6ff', primary: '#2563eb' },
+                emerald: { bg: '#ecfdf5', primary: '#10b981' },
+                indigo: { bg: '#eef2ff', primary: '#4f46e5' },
+                dark: { bg: '#1f2937', primary: '#3b82f6' }
+            };
+            document.body.className = `bg-[${colors[theme].bg}] transition-all duration-500`;
+            toggleModal('themeModal');
+        }
+
+        function setQCount(n) {
+            qCount = n === 'all' ? MASTER_QUESTIONS.length : n;
+            document.querySelectorAll('.q-count-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-50', 'border-blue-500', 'font-bold');
+            });
+            event.target.classList.add('bg-blue-50', 'border-blue-500', 'font-bold');
+        }
+
+        function toggleModal(id) {
+            document.getElementById(id).classList.toggle('hidden');
+        }
+
+        function toggleSplitScreen() {
+            isSplitScreen = !isSplitScreen;
+            document.getElementById('quizLayout').className = isSplitScreen ? 'split-screen' : 'grid grid-cols-1 gap-8';
+            document.getElementById('secondaryContent').classList.toggle('hidden', !isSplitScreen);
+        }
+
+        function toggleFlag() {
+            const qId = currentQuestions[currentIndex].id;
+            if (flaggedQuestions.has(qId)) {
+                flaggedQuestions.delete(qId);
+            } else {
+                flaggedQuestions.add(qId);
+            }
+            updateUI();
+        }
+
+        function startTimer() {
+            const timerMode = document.getElementById('timerSize').value;
+            if (timerMode === 'none') {
+                document.getElementById('timerContainer').classList.add('hidden');
+                return;
+            }
+            const perQ = { small: 60, big: 45, extra: 30 }[timerMode];
+            let totalSeconds = perQ * currentQuestions.length;
+            timerInterval = setInterval(() => {
+                totalSeconds--;
+                if (totalSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    endQuiz();
+                }
+                const mins = Math.floor(totalSeconds / 60);
+                const secs = totalSeconds % 60;
+                document.getElementById('timeLeft').innerText = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                if (totalSeconds < 30) document.getElementById('timerContainer').classList.add('timer-warning');
+            }, 1000);
+        }
+
+        function startQuiz() {
+            let available = [...MASTER_QUESTIONS];
+            if (document.getElementById('shuffleQuestions').checked) {
+                available = available.sort(() => Math.random() - 0.5);
+            }
+            currentQuestions = available.slice(0, qCount);
+            if (document.getElementById('studyMode').value === 'easy') {
+                document.getElementById('hintBtn').classList.remove('hidden');
+            }
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            startTime = new Date();
+            startTimer();
+            updateUI();
+        }
+
+        function updateUI() {
+            const q = currentQuestions[currentIndex];
+            document.getElementById('questionCategory').innerText = q.cat;
+            document.getElementById('pageRef').innerText = `Source: ${q.page}`;
+            document.getElementById('questionTextEN').innerText = q.en;
+            document.getElementById('questionTextAR').innerText = q.ar;
+            document.getElementById('progressBar').style.width = `${((currentIndex + 1) / currentQuestions.length) * 100}%`;
+            document.getElementById('flagMarker').classList.toggle('hidden', !flaggedQuestions.has(q.id));
+            
+            const optionsGrid = document.getElementById('optionsGrid');
+            optionsGrid.innerHTML = '';
+            
+            const optionsToRender = document.getElementById('shuffleQuestions').checked 
+                ? [...q.options].sort(() => Math.random() - 0.5) 
+                : q.options;
+
+            optionsToRender.forEach((opt) => {
+                const btn = document.createElement('div');
+                btn.className = 'option-card p-4 rounded-xl border-2 bg-white flex items-center justify-between';
+                btn.innerHTML = `<span>${opt.t}</span><i class="fas fa-circle-notch text-gray-200"></i>`;
+                
+                if (userAnswers[currentIndex]) {
+                    const wasCorrect = q.options.find(o => o.t === opt.t).c;
+                    const isSelected = userAnswers[currentIndex].text === opt.t;
+                    if (wasCorrect) btn.classList.add('correct');
+                    if (isSelected && !wasCorrect) btn.classList.add('incorrect');
+                } else {
+                    btn.onclick = () => selectOption(opt.t, btn);
+                }
+                optionsGrid.appendChild(btn);
+            });
+
+            const rationaleBox = document.getElementById('rationaleBox');
+            if (userAnswers[currentIndex]) {
+                rationaleBox.classList.remove('hidden');
+                document.getElementById('rationaleText').innerText = q.rationale;
+            } else {
+                rationaleBox.classList.add('hidden');
+            }
+
+            document.getElementById('statAnswered').innerText = userAnswers.filter(a => a).length;
+            document.getElementById('statFlagged').innerText = flaggedQuestions.size;
+        }
+
+        function selectOption(text, element) {
+            const q = currentQuestions[currentIndex];
+            const correctOpt = q.options.find(o => o.c);
+            const isCorrect = correctOpt.t === text;
+            userAnswers[currentIndex] = { text, isCorrect };
+            
+            if (isCorrect) {
+                element.classList.add('correct');
+                confetti({ particleCount: 40, spread: 70, origin: { y: 0.6 } });
+            } else {
+                element.classList.add('incorrect');
+                const cards = document.querySelectorAll('.option-card');
+                cards.forEach(card => {
+                    if (card.innerText.includes(correctOpt.t)) card.classList.add('correct');
+                });
+            }
+            if (document.getElementById('studyMode').value === 'easy') {
+                setTimeout(updateUI, 1200);
+            } else {
+                updateUI();
+            }
+        }
+
+        function showHint() {
+            const q = currentQuestions[currentIndex];
+            hintsUsed++;
+            const correct = q.options.find(o => o.c);
+            alert(`Hint: The answer starts with "${correct.t.split(' ')[0]}"`);
+        }
+
+        function nextQuestion() {
+            if (currentIndex < currentQuestions.length - 1) {
+                currentIndex++;
+                updateUI();
+            } else {
+                confirmEndExam();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateUI();
+            }
+        }
+
+        function skipQuestion() {
+            if (currentIndex < currentQuestions.length - 1) {
+                currentIndex++;
+                updateUI();
+            }
+        }
+
+        function confirmEndExam() {
+            toggleModal('endExamModal');
+        }
+
+        function endQuiz() {
+            clearInterval(timerInterval);
+            const duration = Math.floor((new Date() - startTime) / 1000);
+            const correctCount = userAnswers.filter(a => a && a.isCorrect).length;
+            const percentage = Math.round((correctCount / currentQuestions.length) * 100);
+
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.remove('hidden');
+            document.getElementById('finalScore').innerText = percentage + '%';
+            document.getElementById('finalCorrect').innerText = correctCount;
+            document.getElementById('finalTime').innerText = `${Math.floor(duration / 60)}:${(duration % 60).toString().padStart(2, '0')}`;
+            document.getElementById('finalSkipped').innerText = currentQuestions.length - userAnswers.filter(a => a).length;
+
+            if (percentage > 80) confetti({ particleCount: 200, spread: 160 });
+        }
+
+        function toggleReviewMode() {
+            const list = document.getElementById('detailedReviewList');
+            list.classList.toggle('hidden');
+            if (!list.classList.contains('hidden')) {
+                list.innerHTML = currentQuestions.map((q, idx) => {
+                    const ans = userAnswers[idx];
+                    const color = !ans ? 'text-gray-400' : (ans.isCorrect ? 'text-emerald-600' : 'text-red-600');
+                    return `
+                        <div class="p-4 border-b">
+                            <p class="font-bold ${color}">${idx + 1}. ${!ans ? 'Skipped' : (ans.isCorrect ? 'Correct' : 'Incorrect')}</p>
+                            <p class="text-sm text-gray-700">${q.en}</p>
+                            <p class="text-xs text-blue-600 font-bold mt-1">Answer: ${q.options.find(o => o.c).t}</p>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+    </script>
+</body>
+</html>
